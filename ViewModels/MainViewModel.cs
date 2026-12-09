@@ -55,22 +55,30 @@ public sealed partial class MainViewModel : ObservableObject
         Refresh();
     });
 
-    public void CreateProject(string path)
+    public void CreateProject(string folder, string fileName)
     {
+        fileName = fileName.Trim();
+        if (fileName.EndsWith(".tale", StringComparison.OrdinalIgnoreCase))
+            fileName = fileName[..^5].TrimEnd();
+        if (fileName.Length == 0 || fileName.EndsWith('.') ||
+            fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Введите допустимое имя файла проекта.");
+
         Flush();
-        path = Path.GetFullPath(path);
+        var path = Path.GetFullPath(Path.Combine(folder, fileName + ".tale"));
         if (File.Exists(path))
             throw new IOException("Этот файл уже существует. Выберите новое имя проекта.");
 
         var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
         File.Open(temporaryPath, FileMode.CreateNew).Dispose();
 
+        var project = new Project { Name = fileName };
         try
         {
             using (var db = TaleGraphDbContext.Open(temporaryPath, pooling: false))
             {
                 db.Database.Migrate();
-                db.Projects.Add(new Project { Name = Path.GetFileNameWithoutExtension(path) });
+                db.Projects.Add(project);
                 db.SaveChanges();
             }
             File.Move(temporaryPath, path);
@@ -79,7 +87,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             File.Delete(temporaryPath);
         }
-        OpenProject(path);
+        ActivateProject(path, project);
     }
 
     public void OpenProject(string path)
@@ -104,6 +112,11 @@ public sealed partial class MainViewModel : ObservableObject
             db.SaveChanges();
         }
 
+        ActivateProject(path, project);
+    }
+
+    private void ActivateProject(string path, Project project)
+    {
         recents.Touch(path);
         ProjectPath = path;
         projectId = project.Id;

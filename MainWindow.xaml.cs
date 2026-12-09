@@ -127,11 +127,10 @@ public sealed partial class MainWindow : Window
         {
             if (create)
             {
-                var picker = new FileSavePicker(AppWindow.Id) { SuggestedFileName = "Новый проект" };
-                picker.FileTypeChoices.Add("Проект TaleGraph", new[] { ".tale" });
-                var file = await picker.PickSaveFileAsync();
-                if (file is not null)
-                    viewModel.Run(() => viewModel.CreateProject(file.Path));
+                var picker = new FolderPicker(AppWindow.Id);
+                var folder = await picker.PickSingleFolderAsync();
+                if (folder is not null)
+                    await NameNewProject(folder.Path);
             }
             else
             {
@@ -150,6 +149,28 @@ public sealed partial class MainWindow : Window
         {
             pickingFile = false;
         }
+    }
+
+    private async Task NameNewProject(string folder)
+    {
+        var input = new TextBox { Header = "Имя файла", Text = "Новый проект", MaxLength = 250 };
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = "Создать проект",
+            Content = Column(input, feedback),
+            PrimaryButtonText = "Создать",
+            CloseButtonText = "Отмена",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            args.Cancel = !viewModel.Run(() => viewModel.CreateProject(folder, input.Text));
+            feedback.Text = viewModel.Error ?? "";
+            feedback.Visibility = args.Cancel ? Visibility.Visible : Visibility.Collapsed;
+        };
+        await dialog.ShowAsync();
     }
 
     private void InvokeNavigationItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
