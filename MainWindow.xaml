@@ -1,0 +1,37 @@
+<Window
+    x:Class="TaleGraph.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="TaleGraph">
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <NavigationView x:Name="Navigation" IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False" SelectionChanged="Navigate" ItemInvoked="InvokeNavigationItem">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="Projects" Content="Проект" Icon="Folder" />
+                <NavigationViewItem x:Name="Characters" Content="Персонажи" Icon="People" IsEnabled="False" />
+                <NavigationViewItem x:Name="Scenes" Content="Сюжет" Icon="List" IsEnabled="False" />
+                <NavigationViewItem x:Name="Relationships" Content="Отношения" Icon="Link" IsEnabled="False" />
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Name="UndoItem" Content="Отменить" Icon="Undo"
+                                    SelectsOnInvoked="False" IsEnabled="False" />
+                <NavigationViewItem x:Name="RedoItem" Content="Вернуть" Icon="Redo"
+                                    SelectsOnInvoked="False" IsEnabled="False" />
+            </NavigationView.FooterMenuItems>
+            <Grid Padding="24,16,24,16" RowSpacing="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
+                <ContentControl x:Name="PageContent" Grid.Row="1"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            </Grid>
+        </NavigationView>
+        <InfoBar x:Name="ErrorBar" Grid.Row="1" Severity="Error" Title="TaleGraph" />
+    </Grid>
+</Window>
