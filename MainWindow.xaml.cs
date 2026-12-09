@@ -83,24 +83,14 @@ public sealed partial class MainWindow : Window
         UndoItem.IsEnabled = viewModel.UndoCommand.CanExecute(null);
         RedoItem.IsEnabled = viewModel.RedoCommand.CanExecute(null);
         Characters.IsEnabled = Scenes.IsEnabled = Relationships.IsEnabled = viewModel.ProjectPath is not null;
-        if (viewModel.ProjectPath is null || Navigation.SelectedItem == Projects)
+        var section = Navigation.SelectedItem;
+        (Heading.Text, PageContent.Content) = section switch
         {
-            Heading.Text = "Проект";
-            PageContent.Content = BuildProjects();
-            return;
-        }
-
-        Heading.Text = Navigation.SelectedItem switch
-        {
-            var item when item == Characters => "Персонажи",
-            var item when item == Scenes => "Сюжет",
-            _ => "Отношения",
-        };
-        PageContent.Content = Navigation.SelectedItem switch
-        {
-            var item when item == Characters => BuildCharacters(),
-            var item when item == Scenes => BuildScenes(),
-            _ => BuildRelationships(),
+            _ when viewModel.ProjectPath is null || ReferenceEquals(section, Projects) =>
+                ("Проект", BuildProjects()),
+            _ when ReferenceEquals(section, Characters) => ("Персонажи", BuildCharacters()),
+            _ when ReferenceEquals(section, Scenes) => ("Сюжет", BuildScenes()),
+            _ => ("Отношения", BuildRelationships()),
         };
     }
 

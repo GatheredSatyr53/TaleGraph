@@ -15,10 +15,14 @@ public sealed partial class MainViewModel : ObservableObject
     private int projectId;
     private int? sceneParent;
 
-    [ObservableProperty] private string? projectPath;
-    [ObservableProperty] private string title = "TaleGraph";
-    [ObservableProperty] private string? error;
-    [ObservableProperty] private int? selectedCharacterId;
+    [ObservableProperty]
+    public partial string? ProjectPath { get; set; }
+    [ObservableProperty]
+    public partial string Title { get; set; }
+    [ObservableProperty]
+    public partial string? Error { get; set; }
+    [ObservableProperty]
+    public partial int? SelectedCharacterId { get; set; }
 
     private readonly List<int> openCharacterIds = [];
     public IReadOnlyList<int> OpenCharacterIds => openCharacterIds;
@@ -26,6 +30,13 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<string> RecentProjects => recents.Load();
     public event Action? RefreshRequested;
     public event Action? SaveRequested;
+
+    public MainViewModel()
+    {
+        Title = "TaleGraph";
+        RelationshipKind = "";
+        RelationshipDescription = "";
+    }
 
     public void OpenOnStartup(string? path) => Run(() =>
     {
@@ -300,10 +311,14 @@ public sealed partial class MainViewModel : ObservableObject
         });
     }
 
-    [ObservableProperty] private Character? relationshipFrom;
-    [ObservableProperty] private Character? relationshipTo;
-    [ObservableProperty] private string relationshipKind = "";
-    [ObservableProperty] private string relationshipDescription = "";
+    [ObservableProperty]
+    public partial Character? RelationshipFrom { get; set; }
+    [ObservableProperty]
+    public partial Character? RelationshipTo { get; set; }
+    [ObservableProperty]
+    public partial string RelationshipKind { get; set; }
+    [ObservableProperty]
+    public partial string RelationshipDescription { get; set; }
 
     public (List<Character> Characters, List<RelationshipEditorViewModel> Relationships) LoadRelationships()
     {

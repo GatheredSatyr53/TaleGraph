@@ -21,26 +21,34 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel
 {
     private readonly Character entity;
     public int Id => entity.Id;
-    [ObservableProperty] private string name;
-    [ObservableProperty] private string nickname;
-    [ObservableProperty] private string role;
-    [ObservableProperty] private string appearance;
-    [ObservableProperty] private string personality;
-    [ObservableProperty] private string background;
-    [ObservableProperty] private string goals;
-    [ObservableProperty] private string notes;
+    [ObservableProperty]
+    public partial string Name { get; set; }
+    [ObservableProperty]
+    public partial string Nickname { get; set; }
+    [ObservableProperty]
+    public partial string Role { get; set; }
+    [ObservableProperty]
+    public partial string Appearance { get; set; }
+    [ObservableProperty]
+    public partial string Personality { get; set; }
+    [ObservableProperty]
+    public partial string Background { get; set; }
+    [ObservableProperty]
+    public partial string Goals { get; set; }
+    [ObservableProperty]
+    public partial string Notes { get; set; }
 
     public CharacterEditorViewModel(Character entity, MainViewModel owner) : base(owner)
     {
         this.entity = entity;
-        name = entity.Name ?? "";
-        nickname = entity.Nickname ?? "";
-        role = entity.Role ?? "";
-        appearance = entity.Appearance ?? "";
-        personality = entity.Personality ?? "";
-        background = entity.Background ?? "";
-        goals = entity.Goals ?? "";
-        notes = entity.Notes ?? "";
+        Name = entity.Name ?? "";
+        Nickname = entity.Nickname ?? "";
+        Role = entity.Role ?? "";
+        Appearance = entity.Appearance ?? "";
+        Personality = entity.Personality ?? "";
+        Background = entity.Background ?? "";
+        Goals = entity.Goals ?? "";
+        Notes = entity.Notes ?? "";
         Save = owner.CreateSave<Character>(entity.Id, stored =>
         {
             stored.Name = Name;
@@ -62,18 +70,22 @@ public sealed partial class SceneEditorViewModel : EditorViewModel
 {
     private readonly Scene entity;
     public int Id => entity.Id;
-    [ObservableProperty] private string title;
-    [ObservableProperty] private string synopsis;
-    [ObservableProperty] private string content;
-    [ObservableProperty] private SceneStatus status;
+    [ObservableProperty]
+    public partial string Title { get; set; }
+    [ObservableProperty]
+    public partial string Synopsis { get; set; }
+    [ObservableProperty]
+    public partial string Content { get; set; }
+    [ObservableProperty]
+    public partial SceneStatus Status { get; set; }
 
     public SceneEditorViewModel(Scene entity, MainViewModel owner) : base(owner)
     {
         this.entity = entity;
-        title = entity.Title ?? "";
-        synopsis = entity.Synopsis ?? "";
-        content = entity.Content ?? "";
-        status = entity.Status;
+        Title = entity.Title ?? "";
+        Synopsis = entity.Synopsis ?? "";
+        Content = entity.Content ?? "";
+        Status = entity.Status;
         Save = owner.CreateSave<Scene>(entity.Id, stored =>
         {
             stored.Title = Title;
@@ -97,15 +109,17 @@ public sealed partial class RelationshipEditorViewModel : EditorViewModel
     public string Endpoints { get; }
     public string Label => string.IsNullOrWhiteSpace(Kind) ? Endpoints : $"{Endpoints} · {Kind}";
     [NotifyPropertyChangedFor(nameof(Label))]
-    [ObservableProperty] private string kind;
-    [ObservableProperty] private string description;
+    [ObservableProperty]
+    public partial string Kind { get; set; }
+    [ObservableProperty]
+    public partial string Description { get; set; }
 
     public RelationshipEditorViewModel(Relationship entity, MainViewModel owner, string endpoints) : base(owner)
     {
         this.entity = entity;
         Endpoints = endpoints;
-        kind = entity.Kind ?? "";
-        description = entity.Description ?? "";
+        Kind = entity.Kind ?? "";
+        Description = entity.Description ?? "";
         Save = owner.CreateSave<Relationship>(entity.Id, stored =>
         {
             stored.Kind = Kind;
