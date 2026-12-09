@@ -10,11 +10,15 @@
 
 ## Запуск на Windows
 
-Нужны Windows 10 версии 2004 или новее и SDK .NET 10. Для сборки в Visual Studio установите рабочую нагрузку разработки WinUI. Из каталога репозитория выполните:
+Нужны Windows 10 версии 2004 или новее и SDK .NET 10.
+
+**Visual Studio.** Установите Visual Studio 2026 с рабочей нагрузкой разработки WinUI, откройте `TaleGraph.sln` и выберите `Debug | x64` (`ARM64` для Windows на ARM). Нажмите **F5** с профилем `TaleGraph`. Он запускает приложение напрямую, без установки MSIX.
+
+**Командная строка.** Из каталога репозитория выполните
 
 ```powershell
 dotnet build TaleGraph.csproj -p:Platform=x64
-dotnet run --project TaleGraph.csproj -p:Platform=x64 -- "C:\Projects\Example.tale"
+dotnet run --project TaleGraph.csproj --property:Platform=x64 --launch-profile TaleGraph -- "C:\Projects\Example.tale"
 ```
 
 Для Windows на ARM используйте `-p:Platform=ARM64`.
