@@ -1,26 +1,17 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.Storage.Pickers;
-using TaleGraph.Infrastructure;
-using TaleGraph.Model.Entities;
+using System.Windows.Input;
+using TaleGraph.ViewModels;
 using Windows.System;
 
 namespace TaleGraph;
 
 public sealed partial class MainWindow : Window
 {
-    private readonly RecentProjectsService recents = new();
-    private readonly Stack<Edit> undo = new();
-    private readonly Stack<Edit> redo = new();
+    private readonly MainViewModel viewModel = new();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer saveTimer;
-    private readonly HashSet<Action> pendingSaves = [];
-    private string? projectPath;
-    private int projectId;
-    private int? sceneParent;
-    private readonly List<int> openCharacterIds = [];
-    private int? selectedCharacterId;
     private object? visibleSection;
     private bool restoringSelection;
     private bool pickingFile;
@@ -31,32 +22,44 @@ public sealed partial class MainWindow : Window
         saveTimer = DispatcherQueue.CreateTimer();
         saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         saveTimer.IsRepeating = false;
-        saveTimer.Tick += (_, _) => Run(Flush);
+        saveTimer.Tick += (_, _) =>
+        {
+            if (viewModel.HasPendingSaves)
+                viewModel.Run(viewModel.Flush);
+        };
+        viewModel.SaveRequested += () =>
+        {
+            saveTimer.Stop();
+            saveTimer.Start();
+        };
+        viewModel.RefreshRequested += Render;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.Title))
+                Title = viewModel.Title;
+            if (args.PropertyName == nameof(MainViewModel.Error))
+            {
+                ErrorBar.Message = viewModel.Error ?? "";
+                ErrorBar.IsOpen = viewModel.Error is not null;
+            }
+        };
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Resources", "app.ico"));
-        AppWindow.Closing += (_, args) => args.Cancel = !Run(Flush);
-        AddShortcut(VirtualKey.Z, () => MoveEdit(undo, redo, edit => edit.Revert));
-        AddShortcut(VirtualKey.Y, () => MoveEdit(redo, undo, edit => edit.Apply));
+        AppWindow.Closing += (_, args) => args.Cancel = !viewModel.Run(viewModel.Flush);
+        AddShortcut(VirtualKey.Z, viewModel.UndoCommand);
+        AddShortcut(VirtualKey.Y, viewModel.RedoCommand);
         Navigation.SelectedItem = Projects;
-        Run(Render);
+        viewModel.Run(Render);
     }
 
-    public void OpenOnStartup(string? path)
-    {
-        Run(() =>
-        {
-            var candidate = path ?? recents.Load().FirstOrDefault(File.Exists);
-            if (candidate is not null)
-                OpenProject(candidate);
-        });
-    }
+    public void OpenOnStartup(string? path) => viewModel.OpenOnStartup(path);
 
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (saveTimer is null || restoringSelection)
             return;
-        if (Run(() =>
+        if (viewModel.Run(() =>
         {
-            Flush();
+            viewModel.Flush();
             Render();
         }))
         {
@@ -77,17 +80,16 @@ public sealed partial class MainWindow : Window
 
     private void Render()
     {
-        UndoItem.IsEnabled = undo.Count > 0;
-        RedoItem.IsEnabled = redo.Count > 0;
-        Characters.IsEnabled = Scenes.IsEnabled = Relationships.IsEnabled = projectPath is not null;
-        if (projectPath is null || Navigation.SelectedItem == Projects)
+        UndoItem.IsEnabled = viewModel.UndoCommand.CanExecute(null);
+        RedoItem.IsEnabled = viewModel.RedoCommand.CanExecute(null);
+        Characters.IsEnabled = Scenes.IsEnabled = Relationships.IsEnabled = viewModel.ProjectPath is not null;
+        if (viewModel.ProjectPath is null || Navigation.SelectedItem == Projects)
         {
             Heading.Text = "Проект";
             PageContent.Content = BuildProjects();
             return;
         }
 
-        using var db = OpenDatabase();
         Heading.Text = Navigation.SelectedItem switch
         {
             var item when item == Characters => "Персонажи",
@@ -96,9 +98,9 @@ public sealed partial class MainWindow : Window
         };
         PageContent.Content = Navigation.SelectedItem switch
         {
-            var item when item == Characters => BuildCharacters(db),
-            var item when item == Scenes => BuildScenes(db),
-            _ => BuildRelationships(db),
+            var item when item == Characters => BuildCharacters(),
+            var item when item == Scenes => BuildScenes(),
+            _ => BuildRelationships(),
         };
     }
 
@@ -109,22 +111,18 @@ public sealed partial class MainWindow : Window
         open.Click += async (_, _) => await PickProject(false);
         create.Click += async (_, _) => await PickProject(true);
         var page = Column(Row(create, open));
-        if (projectPath is not null)
-            page.Children.Add(new TextBlock { Text = projectPath, TextWrapping = TextWrapping.Wrap });
+        if (viewModel.ProjectPath is not null)
+            page.Children.Add(new TextBlock { Text = viewModel.ProjectPath, TextWrapping = TextWrapping.Wrap });
 
-        var paths = recents.Load();
+        var paths = viewModel.RecentProjects;
         if (paths.Count > 0)
         {
             page.Children.Add(new TextBlock { Text = "Недавние" });
             foreach (var path in paths)
             {
-                var openRecent = Button(Path.GetFileNameWithoutExtension(path), () => OpenProject(path));
+                var openRecent = Button(Path.GetFileNameWithoutExtension(path), viewModel.OpenRecentCommand, path);
                 ToolTipService.SetToolTip(openRecent, path);
-                page.Children.Add(Row(openRecent, Button("Убрать из списка", () =>
-                {
-                    recents.Remove(path);
-                    Render();
-                })));
+                page.Children.Add(Row(openRecent, Button("Убрать из списка", viewModel.RemoveRecentCommand, path)));
             }
         }
         return Scroll(page);
@@ -143,7 +141,7 @@ public sealed partial class MainWindow : Window
                 picker.FileTypeChoices.Add("Проект TaleGraph", new[] { ".tale" });
                 var file = await picker.PickSaveFileAsync();
                 if (file is not null)
-                    CreateProject(file.Path);
+                    viewModel.Run(() => viewModel.CreateProject(file.Path));
             }
             else
             {
@@ -151,12 +149,12 @@ public sealed partial class MainWindow : Window
                 picker.FileTypeFilter.Add(".tale");
                 var file = await picker.PickSingleFileAsync();
                 if (file is not null)
-                    OpenProject(file.Path);
+                    viewModel.Run(() => viewModel.OpenProject(file.Path));
             }
         }
         catch (Exception error)
         {
-            ShowError(error);
+            viewModel.ReportError(error);
         }
         finally
         {
@@ -164,145 +162,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void CreateProject(string path)
-    {
-        Flush();
-        path = Path.GetFullPath(path);
-        if (File.Exists(path))
-            throw new IOException("Этот файл уже существует. Выберите новое имя проекта.");
-
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
-        File.Open(temporaryPath, FileMode.CreateNew).Dispose();
-
-        try
-        {
-            using (var db = TaleGraphDbContext.Open(temporaryPath, pooling: false))
-            {
-                db.Database.Migrate();
-                db.Projects.Add(new Project { Name = Path.GetFileNameWithoutExtension(path) });
-                db.SaveChanges();
-            }
-            File.Move(temporaryPath, path);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
-        OpenProject(path);
-    }
-
-    private void OpenProject(string path)
-    {
-        Flush();
-        path = Path.GetFullPath(path);
-        if (!File.Exists(path))
-            throw new FileNotFoundException("Файл проекта не найден.", path);
-        if (string.Equals(projectPath, path, StringComparison.OrdinalIgnoreCase))
-            return;
-
-        using var db = TaleGraphDbContext.Open(path);
-        if (!db.Database.GetAppliedMigrations().Contains(db.Database.GetMigrations().First()))
-            throw new InvalidDataException("Выбранный файл не содержит проект TaleGraph.");
-
-        db.Database.Migrate();
-        var project = db.Projects.OrderBy(item => item.Id).FirstOrDefault();
-        if (project is null)
-        {
-            project = new Project { Name = Path.GetFileNameWithoutExtension(path) };
-            db.Projects.Add(project);
-            db.SaveChanges();
-        }
-
-        recents.Touch(path);
-        projectPath = path;
-        projectId = project.Id;
-        sceneParent = null;
-        selectedCharacterId = null;
-        openCharacterIds.Clear();
-        undo.Clear();
-        redo.Clear();
-        Title = $"{project.Name} — TaleGraph";
-        Render();
-    }
-
-    private TaleGraphDbContext OpenDatabase() => TaleGraphDbContext.Open(projectPath!);
-
-    private bool Run(Action action)
-    {
-        try
-        {
-            action();
-            ErrorBar.IsOpen = false;
-            return true;
-        }
-        catch (Exception error)
-        {
-            ShowError(error);
-            return false;
-        }
-    }
-
-    private void ShowError(Exception error)
-    {
-        ErrorBar.Message = error.GetBaseException().Message;
-        ErrorBar.IsOpen = true;
-    }
-
-    private void ScheduleSave(Action save)
-    {
-        pendingSaves.Add(save);
-        saveTimer.Stop();
-        saveTimer.Start();
-    }
-
-    private void Flush()
-    {
-        saveTimer.Stop();
-        foreach (var save in pendingSaves.ToArray())
-        {
-            save();
-            pendingSaves.Remove(save);
-        }
-    }
-
-    private void Save(Action<TaleGraphDbContext> change)
-    {
-        using var db = OpenDatabase();
-        change(db);
-        db.SaveChanges();
-    }
-
-    private record Edit(Action<TaleGraphDbContext> Apply, Action<TaleGraphDbContext> Revert);
-
-    private void ApplyEdit(Action<TaleGraphDbContext> apply, Action<TaleGraphDbContext> revert, Action? afterSave = null)
-    {
-        Flush();
-        Save(apply);
-        undo.Push(new Edit(apply, revert));
-        redo.Clear();
-        afterSave?.Invoke();
-        Render();
-    }
-
-    private void MoveEdit(Stack<Edit> from, Stack<Edit> to, Func<Edit, Action<TaleGraphDbContext>> operation)
-    {
-        if (!from.TryPeek(out var edit))
-            return;
-        Flush();
-        Save(operation(edit));
-        to.Push(from.Pop());
-        Render();
-    }
-
     private void InvokeNavigationItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (args.InvokedItemContainer == UndoItem)
-            Run(() => MoveEdit(undo, redo, edit => edit.Revert));
+            viewModel.UndoCommand.Execute(null);
         if (args.InvokedItemContainer == RedoItem)
-            Run(() => MoveEdit(redo, undo, edit => edit.Apply));
+            viewModel.RedoCommand.Execute(null);
     }
 
-    private void AddShortcut(VirtualKey key, Action action)
+    private void AddShortcut(VirtualKey key, ICommand command)
     {
         var shortcut = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Control };
         shortcut.Invoked += (_, args) =>
@@ -310,17 +178,14 @@ public sealed partial class MainWindow : Window
             if (FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox)
                 return;
             args.Handled = true;
-            Run(action);
+            if (command.CanExecute(null))
+                command.Execute(null);
         };
         Root.KeyboardAccelerators.Add(shortcut);
     }
 
-    private Button Button(string label, Action click)
-    {
-        var button = new Button { Content = label };
-        button.Click += (_, _) => Run(click);
-        return button;
-    }
+    private static Button Button(string label, ICommand command, object? parameter = null) =>
+        new() { Content = label, Command = command, CommandParameter = parameter };
 
     private static StackPanel Column(params UIElement[] elements) =>
         Panel(Orientation.Vertical, elements);
@@ -339,8 +204,23 @@ public sealed partial class MainWindow : Window
     private static ScrollViewer Scroll(UIElement content) =>
         new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
-    private static TextBox Field(string label, string? text, bool multiline = false) =>
-        new() { Header = label, Text = text ?? "", AcceptsReturn = multiline,
-                TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
-                MinHeight = multiline ? 80 : 0 };
+    private static TextBox Field(string label, object source, string property, bool multiline = false)
+    {
+        var box = new TextBox { Header = label, AcceptsReturn = multiline,
+            TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            MinHeight = multiline ? 80 : 0 };
+        Bind(box, TextBox.TextProperty, source, property, twoWay: true);
+        return box;
+    }
+
+    private static void Bind(FrameworkElement element, DependencyProperty target, object source,
+                             string property, bool twoWay = false) =>
+        element.SetBinding(target, new Microsoft.UI.Xaml.Data.Binding
+        {
+            Source = source,
+            Path = new PropertyPath(property),
+            Mode = twoWay ? Microsoft.UI.Xaml.Data.BindingMode.TwoWay : Microsoft.UI.Xaml.Data.BindingMode.OneWay,
+            UpdateSourceTrigger = twoWay ? Microsoft.UI.Xaml.Data.UpdateSourceTrigger.PropertyChanged :
+                                           Microsoft.UI.Xaml.Data.UpdateSourceTrigger.Default,
+        });
 }
