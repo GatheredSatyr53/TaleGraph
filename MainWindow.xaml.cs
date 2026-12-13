@@ -45,6 +45,16 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, args) => args.Cancel = !viewModel.Run(viewModel.Flush);
         Navigation.SelectedItem = Projects;
         viewModel.Run(Render);
+
+        var greetingTimer = DispatcherQueue.CreateTimer();
+        greetingTimer.Interval = TimeSpan.FromMinutes(1);
+        greetingTimer.Tick += (_, _) =>
+        {
+            if (ProjectsPage.Visibility == Visibility.Visible)
+                Heading.Text = MainViewModel.GetGreeting(DateTime.Now);
+        };
+        Closed += (_, _) => greetingTimer.Stop();
+        greetingTimer.Start();
     }
 
     private void Flush()
@@ -112,7 +122,9 @@ public sealed partial class MainWindow : Window
 
     private void ShowSection(FrameworkElement section, NavigationViewItem navigationItem)
     {
-        Heading.Text = section.Tag != null ? (string)section.Tag : (string)navigationItem.Content;
+        Heading.Text = ReferenceEquals(section, ProjectsPage)
+            ? MainViewModel.GetGreeting(DateTime.Now)
+            : (string)navigationItem.Content;
         foreach (var page in new FrameworkElement[] { ProjectsPage, CharactersPage, ScenesPage, RelationshipsPage })
             page.Visibility = ReferenceEquals(page, section) ? Visibility.Visible : Visibility.Collapsed;
     }

@@ -38,6 +38,15 @@ public sealed partial class MainViewModel : ObservableObject
         RelationshipDescription = "";
     }
 
+    internal static string GetGreeting(DateTime localTime) => localTime.Hour switch
+    {
+        < 6 => "Доброй ночи",
+        < 12 => "Доброе утро",
+        < 18 => "Добрый день",
+        < 23 => "Добрый вечер",
+        _ => "Доброй ночи",
+    };
+
     public void OpenOnStartup(string? path) => Run(() =>
     {
         var candidate = path ?? RecentProjects.FirstOrDefault(File.Exists);

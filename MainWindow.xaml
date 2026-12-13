@@ -56,7 +56,7 @@
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
                 <Grid Grid.Row="1">
-                    <ScrollViewer x:Name="ProjectsPage" Tag="Добрый день">
+                    <ScrollViewer x:Name="ProjectsPage">
                         <StackPanel Spacing="8">
                             <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" Style="{StaticResource SubtitleTextBlockStyle}" />
                             <ListView x:Name="RecentList" ItemContainerStyle="{ThemeResource RecentListItemStyle}"
