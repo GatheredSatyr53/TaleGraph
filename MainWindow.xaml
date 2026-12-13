@@ -63,7 +63,16 @@
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
                                         <toolkit:DockPanel LastChildFill="True" HorizontalAlignment="Stretch">
-                                            <Button Content="Убрать из списка" Command="{Binding RemoveCommand}" CommandParameter="{Binding Path}" toolkit:DockPanel.Dock="Right" />
+                                            <Button toolkit:DockPanel.Dock="Right"
+                                                    Style="{StaticResource SubtleButtonStyle}"
+                                                    Width="32" Height="32" Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    ToolTipService.ToolTip="Убрать из списка"
+                                                    AutomationProperties.Name="Убрать из списка"
+                                                    Command="{Binding RemoveCommand}"
+                                                    CommandParameter="{Binding Path}">
+                                                <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                            </Button>
                                             <StackPanel Orientation="Vertical" Spacing="2" toolkit:DockPanel.Dock="Left">
                                                 <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding Path}" />
