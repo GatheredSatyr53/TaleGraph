@@ -68,7 +68,10 @@ public sealed partial class CharacterEditorViewModel : EditorViewModel
 
 public sealed partial class SceneEditorViewModel : EditorViewModel
 {
+    private static readonly SceneStatus[] statuses = Enum.GetValues<SceneStatus>();
     private readonly Scene entity;
+
+    public IReadOnlyList<SceneStatus> StatusOptions => statuses;
     public int Id => entity.Id;
     [ObservableProperty]
     public partial string Title { get; set; }

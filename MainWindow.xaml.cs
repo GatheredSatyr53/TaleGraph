@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.Storage.Pickers;
 using System.Windows.Input;
 using TaleGraph.ViewModels;
-using Windows.System;
+using TaleGraph.Views;
 
 namespace TaleGraph;
 
@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Root.DataContext = viewModel;
         saveTimer = DispatcherQueue.CreateTimer();
         saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         saveTimer.IsRepeating = false;
@@ -42,8 +43,6 @@ public sealed partial class MainWindow : Window
         };
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Resources", "app.ico"));
         AppWindow.Closing += (_, args) => args.Cancel = !viewModel.Run(viewModel.Flush);
-        AddShortcut(VirtualKey.Z, viewModel.UndoCommand);
-        AddShortcut(VirtualKey.Y, viewModel.RedoCommand);
         Navigation.SelectedItem = Projects;
         viewModel.Run(Render);
     }
@@ -60,8 +59,6 @@ public sealed partial class MainWindow : Window
 
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        //if (saveTimer is null || restoringSelection)
-        //    return;
         if (restoringSelection)
             return;
         if (viewModel.Run(() =>
@@ -91,34 +88,33 @@ public sealed partial class MainWindow : Window
         RedoItem.IsEnabled = viewModel.RedoCommand.CanExecute(null);
         Characters.IsEnabled = Scenes.IsEnabled = Relationships.IsEnabled = viewModel.ProjectPath is not null;
         var section = Navigation.SelectedItem;
-        (Heading.Text, PageContent.Content) = section switch
+        if (viewModel.ProjectPath is null || ReferenceEquals(section, Projects))
         {
-            _ when viewModel.ProjectPath is null || ReferenceEquals(section, Projects) =>
-                ("Проект", BuildProjects()),
-            _ when ReferenceEquals(section, Characters) => ("Персонажи", BuildCharacters()),
-            _ when ReferenceEquals(section, Scenes) => ("Сюжет", BuildScenes()),
-            _ => ("Отношения", BuildRelationships()),
-        };
+            LoadProjects();
+            ShowSection(ProjectsPage, Projects);
+        }
+        else if (ReferenceEquals(section, Characters))
+        {
+            LoadCharacters();
+            ShowSection(CharactersPage, Characters);
+        }
+        else if (ReferenceEquals(section, Scenes))
+        {
+            LoadScenes();
+            ShowSection(ScenesPage, Scenes);
+        }
+        else
+        {
+            LoadRelationships();
+            ShowSection(RelationshipsPage, Relationships);
+        }
     }
 
-    private ScrollViewer BuildProjects()
+    private void ShowSection(FrameworkElement section, NavigationViewItem navigationItem)
     {
-       var page = Column(Row());
-        if (viewModel.ProjectPath is not null)
-            page.Children.Add(new TextBlock { Text = viewModel.ProjectPath, TextWrapping = TextWrapping.Wrap });
-
-        var paths = viewModel.RecentProjects;
-        if (paths.Count > 0)
-        {
-            page.Children.Add(new TextBlock { Text = "Недавние" });
-            foreach (var path in paths)
-            {
-                var openRecent = Button(Path.GetFileNameWithoutExtension(path), viewModel.OpenRecentCommand, path);
-                ToolTipService.SetToolTip(openRecent, path);
-                page.Children.Add(Row(openRecent, Button("Убрать из списка", viewModel.RemoveRecentCommand, path)));
-            }
-        }
-        return Scroll(page);
+        Heading.Text = (string)navigationItem.Content;
+        foreach (var page in new FrameworkElement[] { ProjectsPage, CharactersPage, ScenesPage, RelationshipsPage })
+            page.Visibility = ReferenceEquals(page, section) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task PickProject(bool create)
@@ -156,23 +152,7 @@ public sealed partial class MainWindow : Window
 
     private async Task NameNewProject(string folder)
     {
-        var input = new TextBox { Header = "Имя файла", Text = "Новый проект", MaxLength = 250 };
-        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot,
-            Title = "Создать проект",
-            Content = Column(input, feedback),
-            PrimaryButtonText = "Создать",
-            CloseButtonText = "Отмена",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        dialog.PrimaryButtonClick += (_, args) =>
-        {
-            args.Cancel = !viewModel.Run(() => viewModel.CreateProject(folder, input.Text));
-            feedback.Text = viewModel.Error ?? "";
-            feedback.Visibility = args.Cancel ? Visibility.Visible : Visibility.Collapsed;
-        };
+        var dialog = new NewProjectDialog { XamlRoot = Root.XamlRoot, ViewModel = viewModel, Folder = folder };
         await dialog.ShowAsync();
     }
 
@@ -190,57 +170,18 @@ public sealed partial class MainWindow : Window
             Flush();
     }
 
-    private void AddShortcut(VirtualKey key, ICommand command)
+    private void UndoShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(viewModel.UndoCommand, args);
+
+    private void RedoShortcut(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) =>
+        InvokeShortcut(viewModel.RedoCommand, args);
+
+    private void InvokeShortcut(ICommand command, KeyboardAcceleratorInvokedEventArgs args)
     {
-        var shortcut = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Control };
-        shortcut.Invoked += (_, args) =>
-        {
-            if (FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox)
-                return;
-            args.Handled = true;
-            if (command.CanExecute(null))
-                command.Execute(null);
-        };
-        Root.KeyboardAccelerators.Add(shortcut);
+        if (FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox)
+            return;
+        args.Handled = true;
+        if (command.CanExecute(null))
+            command.Execute(null);
     }
-
-    private static Button Button(string label, ICommand command, object? parameter = null) =>
-        new() { Content = label, Command = command, CommandParameter = parameter };
-
-    private static StackPanel Column(params UIElement[] elements) =>
-        Panel(Orientation.Vertical, elements);
-
-    private static StackPanel Row(params UIElement[] elements) =>
-        Panel(Orientation.Horizontal, elements);
-
-    private static StackPanel Panel(Orientation orientation, UIElement[] elements)
-    {
-        var panel = new StackPanel { Orientation = orientation, Spacing = 8 };
-        foreach (var element in elements)
-            panel.Children.Add(element);
-        return panel;
-    }
-
-    private static ScrollViewer Scroll(UIElement content) =>
-        new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-
-    private static TextBox Field(string label, object source, string property, bool multiline = false)
-    {
-        var box = new TextBox { Header = label, AcceptsReturn = multiline,
-            TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
-            MinHeight = multiline ? 80 : 0 };
-        Bind(box, TextBox.TextProperty, source, property, twoWay: true);
-        return box;
-    }
-
-    private static void Bind(FrameworkElement element, DependencyProperty target, object source,
-                             string property, bool twoWay = false) =>
-        element.SetBinding(target, new Microsoft.UI.Xaml.Data.Binding
-        {
-            Source = source,
-            Path = new PropertyPath(property),
-            Mode = twoWay ? Microsoft.UI.Xaml.Data.BindingMode.TwoWay : Microsoft.UI.Xaml.Data.BindingMode.OneWay,
-            UpdateSourceTrigger = twoWay ? Microsoft.UI.Xaml.Data.UpdateSourceTrigger.PropertyChanged :
-                                           Microsoft.UI.Xaml.Data.UpdateSourceTrigger.Default,
-        });
 }

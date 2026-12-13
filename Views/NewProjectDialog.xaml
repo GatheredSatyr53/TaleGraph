@@ -1,0 +1,11 @@
+<ContentDialog
+    x:Class="TaleGraph.Views.NewProjectDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Создать проект" PrimaryButtonText="Создать" CloseButtonText="Отмена"
+    DefaultButton="Primary" PrimaryButtonClick="CreateProject">
+    <StackPanel Spacing="8">
+        <TextBox x:Name="FileName" Header="Имя файла" Text="Новый проект" MaxLength="250" />
+        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>

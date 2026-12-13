@@ -7,6 +7,17 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
     <Grid x:Name="Root">
+        <Grid.Resources>
+            <Style x:Key="MultilineFieldStyle" TargetType="TextBox">
+                <Setter Property="AcceptsReturn" Value="True" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="MinHeight" Value="80" />
+            </Style>
+        </Grid.Resources>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="UndoShortcut" />
+            <KeyboardAccelerator Key="Y" Modifiers="Control" Invoked="RedoShortcut" />
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -37,8 +48,125 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
-                <ContentControl x:Name="PageContent" Grid.Row="1"
-                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                <Grid Grid.Row="1">
+                    <ScrollViewer x:Name="ProjectsPage">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding ProjectPath}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" />
+                            <ItemsControl x:Name="RecentList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                                            <Button Content="{Binding Name}" ToolTipService.ToolTip="{Binding Path}"
+                                                    Command="{Binding OpenCommand}" CommandParameter="{Binding Path}" />
+                                            <Button Content="Убрать из списка" Command="{Binding RemoveCommand}"
+                                                    CommandParameter="{Binding Path}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Grid x:Name="CharactersPage" Visibility="Collapsed" RowSpacing="12" ColumnSpacing="16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Content="Добавить персонажа" Command="{Binding AddCharacterCommand}" />
+                        <ListView x:Name="CharacterList" Grid.Row="1" DisplayMemberPath="Name"
+                                  IsItemClickEnabled="True" SelectionMode="None" ItemClick="OpenCharacter" />
+                        <TabView x:Name="CharacterTabs" Grid.Row="1" Grid.Column="1"
+                                 IsAddTabButtonVisible="False" CanReorderTabs="False"
+                                 SelectionChanged="SelectCharacterTab" TabCloseRequested="CloseCharacterTab">
+                            <TabView.TabItemTemplate>
+                                <DataTemplate>
+                                    <TabViewItem Header="{Binding Name}">
+                                        <ScrollViewer>
+                                            <StackPanel Spacing="8">
+                                                <TextBox Header="Имя" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Прозвище" Text="{Binding Nickname, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Роль" Text="{Binding Role, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Внешность" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Appearance, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Характер" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Personality, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Предыстория" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Background, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Цели" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Goals, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Заметки" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Content="Удалить персонажа" Command="{Binding DeleteCommand}" />
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </TabViewItem>
+                                </DataTemplate>
+                            </TabView.TabItemTemplate>
+                        </TabView>
+                    </Grid>
+
+                    <ScrollViewer x:Name="ScenesPage" Visibility="Collapsed">
+                        <StackPanel Spacing="8">
+                            <BreadcrumbBar x:Name="SceneBreadcrumb" ItemClicked="NavigateToScene" />
+                            <Button Content="Добавить событие" Command="{Binding AddSceneCommand}" />
+                            <ItemsControl x:Name="SceneList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Expander Header="{Binding Title}" HorizontalAlignment="Stretch"
+                                                  HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
+                                            <StackPanel Spacing="8">
+                                                <TextBox Header="Название" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <ComboBox Header="Статус" ItemsSource="{Binding StatusOptions}"
+                                                          SelectedItem="{Binding Status, Mode=TwoWay}" />
+                                                <TextBox Header="Краткое описание" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Synopsis, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Текст" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Content, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button Content="Открыть последствия" Command="{Binding OpenChildrenCommand}" />
+                                                    <Button Content="Удалить событие" Command="{Binding DeleteCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="RelationshipsPage" Visibility="Collapsed">
+                        <StackPanel Spacing="8">
+                            <ComboBox x:Name="RelationshipFromPicker" Header="От кого" DisplayMemberPath="Name"
+                                      SelectionChanged="SelectRelationshipFrom" />
+                            <ComboBox x:Name="RelationshipToPicker" Header="К кому" DisplayMemberPath="Name"
+                                      SelectionChanged="SelectRelationshipTo" />
+                            <TextBox Header="Тип связи" Text="{Binding RelationshipKind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Header="Описание" Style="{StaticResource MultilineFieldStyle}"
+                                     Text="{Binding RelationshipDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Content="Добавить связь" Command="{Binding AddRelationshipCommand}" />
+                            <ItemsControl x:Name="RelationshipList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Expander Header="{Binding Label}" HorizontalAlignment="Stretch"
+                                                  HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
+                                            <StackPanel Spacing="8">
+                                                <TextBox Header="Тип связи" Text="{Binding Kind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Header="Описание" Style="{StaticResource MultilineFieldStyle}"
+                                                         Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Content="Удалить связь" Command="{Binding DeleteCommand}" />
+                                            </StackPanel>
+                                        </Expander>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
         </NavigationView>
         <InfoBar x:Name="ErrorBar" Grid.Row="1" Severity="Error" Title="TaleGraph" />
