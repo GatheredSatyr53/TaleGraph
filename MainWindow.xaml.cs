@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.Storage.Pickers;
@@ -112,7 +113,20 @@ public sealed partial class MainWindow : Window
             {
                 var openRecent = Button(Path.GetFileNameWithoutExtension(path), viewModel.OpenRecentCommand, path);
                 ToolTipService.SetToolTip(openRecent, path);
-                page.Children.Add(Row(openRecent, Button("Убрать из списка", viewModel.RemoveRecentCommand, path)));
+
+                var removeRecent = new Button
+                {
+                    Content = new FontIcon { Glyph = "\uE711", FontSize = 12 },
+                    Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
+                    Width = 32,
+                    Height = 32,
+                    Padding = new Thickness(0),
+                    Command = viewModel.RemoveRecentCommand,
+                    CommandParameter = path
+                };
+                ToolTipService.SetToolTip(removeRecent, "Убрать из списка");
+                AutomationProperties.SetName(removeRecent, $"Убрать из списка {openRecent.Content}");
+                page.Children.Add(Row(openRecent, removeRecent));
             }
         }
         return Scroll(page);
