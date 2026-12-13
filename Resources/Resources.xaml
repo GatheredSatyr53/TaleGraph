@@ -16,6 +16,7 @@
         <Setter Property="IsHoldingEnabled" Value="True" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="MinWidth" Value="{ThemeResource ListViewItemMinWidth}" />
         <Setter Property="MinHeight" Value="{ThemeResource ListViewItemMinHeight}" />
         <Setter Property="AllowDrop" Value="False" />
@@ -28,16 +29,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
-                    <StackPanel x:Name="RootPanel" 
-                            Orientation="Horizontal"
-                            Spacing="8"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}" 
-                            Padding="{TemplateBinding Padding}" 
-                            Margin="{TemplateBinding Margin}">
+                    <Grid x:Name="RootPanel"
+          ColumnSpacing="8"
+          Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}"
+          BorderThickness="{TemplateBinding BorderThickness}"
+          CornerRadius="{TemplateBinding CornerRadius}"
+          Padding="{TemplateBinding Padding}"
+          Margin="{TemplateBinding Margin}">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Rectangle x:Name="SelectionVisual"
+                                   Grid.Column="0"
                                    Width="3"
                                    Height="8"
                                    RadiusX="1.5"
@@ -52,8 +58,10 @@
                                 <CompositeTransform x:Name="PillTransform" ScaleY="1" />
                             </Rectangle.RenderTransform>
                         </Rectangle>
-                        
-                        <ContentPresenter />
+
+                        <ContentPresenter Grid.Column="1" 
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"  />
                         
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
@@ -152,7 +160,8 @@ KeySpline="0,0,0,1" />
                                 <VisualState x:Name="Disabled" />
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                    </StackPanel>
+                        
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
