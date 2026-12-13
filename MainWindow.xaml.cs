@@ -112,7 +112,7 @@ public sealed partial class MainWindow : Window
 
     private void ShowSection(FrameworkElement section, NavigationViewItem navigationItem)
     {
-        Heading.Text = (string)navigationItem.Content;
+        Heading.Text = section.Tag != null ? (string)section.Tag : (string)navigationItem.Content;
         foreach (var page in new FrameworkElement[] { ProjectsPage, CharactersPage, ScenesPage, RelationshipsPage })
             page.Visibility = ReferenceEquals(page, section) ? Visibility.Visible : Visibility.Collapsed;
     }

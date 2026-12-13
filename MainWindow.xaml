@@ -8,11 +8,17 @@
     </Window.SystemBackdrop>
     <Grid x:Name="Root">
         <Grid.Resources>
-            <Style x:Key="MultilineFieldStyle" TargetType="TextBox">
-                <Setter Property="AcceptsReturn" Value="True" />
-                <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="MinHeight" Value="80" />
-            </Style>
+            <ResourceDictionary>
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceDictionary Source="Resources/Resources.xaml" />
+                </ResourceDictionary.MergedDictionaries>
+
+                <Style x:Key="MultilineFieldStyle" TargetType="TextBox">
+                    <Setter Property="AcceptsReturn" Value="True" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                    <Setter Property="MinHeight" Value="80" />
+                </Style>
+            </ResourceDictionary>
         </Grid.Resources>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="UndoShortcut" />
@@ -25,7 +31,7 @@
         <NavigationView x:Name="Navigation" IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False" SelectionChanged="Navigate" ItemInvoked="InvokeNavigationItem" IsPaneOpen="False">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="Projects" Content="Проект" Icon="Folder" />
+                <NavigationViewItem x:Name="Projects" Content="Проекты" Icon="Folder" />
                 <NavigationViewItem x:Name="Characters" Content="Персонажи" Icon="People" IsEnabled="False" />
                 <NavigationViewItem x:Name="Scenes" Content="Сюжет" Icon="List" IsEnabled="False" />
                 <NavigationViewItem x:Name="Relationships" Content="Отношения" Icon="Link" IsEnabled="False" />
@@ -49,22 +55,21 @@
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
                 <Grid Grid.Row="1">
-                    <ScrollViewer x:Name="ProjectsPage">
+                    <ScrollViewer x:Name="ProjectsPage" Tag="Добрый день">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="{Binding ProjectPath}" TextWrapping="Wrap" />
-                            <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" />
-                            <ItemsControl x:Name="RecentList">
-                                <ItemsControl.ItemTemplate>
+                            <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <ListView x:Name="RecentList" ItemContainerStyle="{ThemeResource RecentListItemStyle}" SelectionMode="None" IsItemClickEnabled="True">
+                                <ListView.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Button Content="{Binding Name}" ToolTipService.ToolTip="{Binding Path}"
-                                                    Command="{Binding OpenCommand}" CommandParameter="{Binding Path}" />
+Command="{Binding OpenCommand}" CommandParameter="{Binding Path}" />
                                             <Button Content="Убрать из списка" Command="{Binding RemoveCommand}"
-                                                    CommandParameter="{Binding Path}" />
+CommandParameter="{Binding Path}" />
                                         </StackPanel>
                                     </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                </ListView.ItemTemplate>
+                            </ListView>
                         </StackPanel>
                     </ScrollViewer>
 
