@@ -12,6 +12,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly MainViewModel viewModel = new();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer saveTimer;
+
     private object? visibleSection;
     private bool restoringSelection;
     private bool pickingFile;
@@ -27,11 +28,7 @@ public sealed partial class MainWindow : Window
             if (viewModel.HasPendingSaves)
                 viewModel.Run(viewModel.Flush);
         };
-        viewModel.SaveRequested += () =>
-        {
-            saveTimer.Stop();
-            saveTimer.Start();
-        };
+        viewModel.SaveRequested += Flush;
         viewModel.RefreshRequested += Render;
         viewModel.PropertyChanged += (_, args) =>
         {
@@ -51,11 +48,21 @@ public sealed partial class MainWindow : Window
         viewModel.Run(Render);
     }
 
+    private void Flush()
+    {
+        if (viewModel.HasPendingSaves)
+        {
+            viewModel.Run(viewModel.Flush);
+        }
+    }
+
     public void OpenOnStartup(string? path) => viewModel.OpenOnStartup(path);
 
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (saveTimer is null || restoringSelection)
+        //if (saveTimer is null || restoringSelection)
+        //    return;
+        if (restoringSelection)
             return;
         if (viewModel.Run(() =>
         {
@@ -94,13 +101,9 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    private UIElement BuildProjects()
+    private ScrollViewer BuildProjects()
     {
-        var open = new Button { Content = "Открыть файл…" };
-        var create = new Button { Content = "Создать проект…" };
-        open.Click += async (_, _) => await PickProject(false);
-        create.Click += async (_, _) => await PickProject(true);
-        var page = Column(Row(create, open));
+       var page = Column(Row());
         if (viewModel.ProjectPath is not null)
             page.Children.Add(new TextBlock { Text = viewModel.ProjectPath, TextWrapping = TextWrapping.Wrap });
 
@@ -173,12 +176,18 @@ public sealed partial class MainWindow : Window
         await dialog.ShowAsync();
     }
 
-    private void InvokeNavigationItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    private async void InvokeNavigationItem(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (args.InvokedItemContainer == UndoItem)
             viewModel.UndoCommand.Execute(null);
         if (args.InvokedItemContainer == RedoItem)
             viewModel.RedoCommand.Execute(null);
+        if (args.InvokedItemContainer == OpenItem)
+            await PickProject(false);
+        if (args.InvokedItemContainer == CreateItem)
+            await PickProject(true);
+        if (args.InvokedItemContainer == SaveItem)
+            Flush();
     }
 
     private void AddShortcut(VirtualKey key, ICommand command)
