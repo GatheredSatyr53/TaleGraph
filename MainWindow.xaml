@@ -59,7 +59,8 @@
                     <ScrollViewer x:Name="ProjectsPage" Tag="Добрый день">
                         <StackPanel Spacing="8">
                             <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" Style="{StaticResource SubtitleTextBlockStyle}" />
-                            <ListView x:Name="RecentList" ItemContainerStyle="{ThemeResource RecentListItemStyle}" SelectionMode="None" IsItemClickEnabled="True">
+                            <ListView x:Name="RecentList" ItemContainerStyle="{ThemeResource RecentListItemStyle}"
+                                      SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecentProject">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
                                         <toolkit:DockPanel LastChildFill="True" HorizontalAlignment="Stretch">

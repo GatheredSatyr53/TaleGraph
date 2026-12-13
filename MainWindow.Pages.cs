@@ -21,6 +21,12 @@ public sealed partial class MainWindow
         RecentHeading.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void OpenRecentProject(object sender, ItemClickEventArgs args)
+    {
+        if (args.ClickedItem is RecentProjectItem project && project.OpenCommand.CanExecute(project.Path))
+            project.OpenCommand.Execute(project.Path);
+    }
+
     private void LoadCharacters()
     {
         var characters = viewModel.LoadCharacters();
