@@ -4,37 +4,22 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <LinearGradientBrush x:Key="RecentGlassEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Offset="0" Color="#FAFFFFFF" />
-        <GradientStop Offset="0.18" Color="#659BC5DC" />
-        <GradientStop Offset="0.38" Color="#DEFFFFFF" />
-        <GradientStop Offset="0.72" Color="#6088AABD" />
-        <GradientStop Offset="0.94" Color="#F5FFFFFF" />
-        <GradientStop Offset="1" Color="#7099C4DC" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RecentGlass" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#55FFFFFF" />
-        <GradientStop Offset="0.6" Color="#109AC1DC" />
-        <GradientStop Offset="1" Color="#26FFFFFF" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RecentGlassHover" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#A0FFFFFF" />
-        <GradientStop Offset="0.6" Color="#3287BADA" />
-        <GradientStop Offset="1" Color="#65FFFFFF" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RecentGlassPressed" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#4687BADA" />
-        <GradientStop Offset="0.6" Color="#3387BADA" />
-        <GradientStop Offset="1" Color="#42FFFFFF" />
+        <GradientStop Offset="0" Color="#E6FFFFFF" />
+        <GradientStop Offset="0.12" Color="#26000000" />
+        <GradientStop Offset="0.36" Color="#18FFFFFF" />
+        <GradientStop Offset="0.55" Color="#B0FFFFFF" />
+        <GradientStop Offset="0.78" Color="#1F000000" />
+        <GradientStop Offset="1" Color="#F0FFFFFF" />
     </LinearGradientBrush>
 
     <Style x:Key="RecentListItemStyle" TargetType="ListViewItem">
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{StaticResource RecentGlassEdge}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Padding" Value="8" />
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
         <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
-        <Setter Property="Background" Value="{StaticResource RecentGlass}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource ListViewItemForeground}" />
         <Setter Property="TabNavigation" Value="Local" />
         <Setter Property="IsHoldingEnabled" Value="True" />
@@ -99,20 +84,14 @@
                                                                   KeySpline="0,0,0,1" />
                                         </DoubleAnimationUsingKeyFrames>
 
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootPanel" Storyboard.TargetProperty="Background">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource RecentGlassHover}" />
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootPanel" Storyboard.TargetProperty="BorderBrush">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource RecentGlassEdge}" />
                                         </ObjectAnimationUsingKeyFrames>
                                         <PointerUpThemeAnimation Storyboard.TargetName="RootPanel" />
                                     </Storyboard>
                                 </VisualState>
 
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootPanel" Storyboard.TargetProperty="Background">
-                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{StaticResource RecentGlassPressed}" />
-                                        </ObjectAnimationUsingKeyFrames>
-                                    </Storyboard>
-                                </VisualState>
+                                <VisualState x:Name="Pressed" />
                                 <VisualState x:Name="Selected">
 
                                     <Storyboard>
