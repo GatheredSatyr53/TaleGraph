@@ -46,6 +46,7 @@ jobs:
             'TaleGraph.exe',
             'coreclr.dll',
             'Microsoft.UI.Xaml.dll',
+            'resources.pri',
             'Resources/app.ico',
             'Resources/default-cover.png'
           )
@@ -53,6 +54,36 @@ jobs:
             if (!(Test-Path -LiteralPath (Join-Path 'artifacts/publish' $file) -PathType Leaf)) {
               throw "Missing published file: $file"
             }
+          }
+
+      - name: Smoke-test the published application
+        if: matrix.platform == 'x64'
+        shell: pwsh
+        run: |
+          $startedAt = Get-Date
+          $exe = (Resolve-Path 'artifacts/publish/TaleGraph.exe').Path
+          $app = Start-Process -FilePath $exe -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) {
+                throw ('TaleGraph exited during startup (0x{0:X8}).' -f $app.ExitCode)
+              }
+              if ($app.MainWindowHandle -ne [IntPtr]::Zero) {
+                return
+              }
+            } while ((Get-Date) -lt $deadline)
+            throw 'TaleGraph did not open a window within 30 seconds.'
+          } catch {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $startedAt } -ErrorAction SilentlyContinue |
+              Where-Object { $_.Message -like '*TaleGraph*' } |
+              Select-Object -First 8 TimeCreated, ProviderName, Id, Message |
+              Format-List
+            throw
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
           }
 
       - uses: actions/upload-artifact@v4
