@@ -19,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="Resources/app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="Resources/default-cover.png" />
+    <Content Include="Resources/default-cover.png" CopyToOutputDirectory="PreserveNewest" />
     <Page Update="Resources\Resources.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>

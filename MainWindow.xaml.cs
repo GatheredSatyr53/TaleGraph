@@ -130,6 +130,7 @@ public sealed partial class MainWindow : Window
             : (string)navigationItem.Content;
         foreach (var page in new FrameworkElement[] { ProjectsPage, CharactersPage, ScenesPage, RelationshipsPage })
             page.Visibility = ReferenceEquals(page, section) ? Visibility.Visible : Visibility.Collapsed;
+        DefaultCover.Visibility = ProjectsPage.Visibility;
     }
 
     private async Task PickProject(bool create)

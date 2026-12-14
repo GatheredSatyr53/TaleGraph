@@ -69,7 +69,10 @@ public sealed partial class MainWindow
 
             var image = await DecodeCover(bytes);
             if (IsHovered(request, row, item))
+            {
                 RecentCover.ImageSource = image;
+                DefaultCover.Visibility = Visibility.Collapsed;
+            }
         }
         catch (Exception)
         {
@@ -96,6 +99,7 @@ public sealed partial class MainWindow
         coverRequest++;
         hoveredRecentRow = null;
         RecentCover.ImageSource = null;
+        DefaultCover.Visibility = ProjectsPage.Visibility;
     }
 
     private static async Task<BitmapImage> DecodeCover(byte[] bytes)

@@ -57,6 +57,10 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <Image x:Name="DefaultCover" Grid.RowSpan="2" Source="ms-appx:///Resources/default-cover.png"
+                       Stretch="Uniform" MaxWidth="580" MaxHeight="580" Opacity="0.13"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                       AutomationProperties.AccessibilityView="Raw" />
                 <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
                 <Grid Grid.Row="1">
                     <ScrollViewer x:Name="ProjectsPage">
