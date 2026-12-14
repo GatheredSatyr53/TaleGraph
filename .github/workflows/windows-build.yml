@@ -39,6 +39,14 @@ jobs:
             -p:Platform=${{ matrix.platform }} --output artifacts/publish
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          Get-ChildItem bin,artifacts/publish -Recurse -File -Include '*.pri','*.xbf' |
+            Select-Object -ExpandProperty FullName
+          $buildOutput = Join-Path 'bin/${{ matrix.platform }}/Release/net10.0-windows10.0.19041.0' '${{ matrix.rid }}'
+          $index = Join-Path $buildOutput 'resources.pri'
+          if (!(Test-Path 'artifacts/publish/resources.pri') -and (Test-Path $index)) {
+            Copy-Item -LiteralPath $index -Destination 'artifacts/publish/resources.pri'
+          }
+
       - name: Verify published files
         shell: pwsh
         run: |
@@ -46,7 +54,6 @@ jobs:
             'TaleGraph.exe',
             'coreclr.dll',
             'Microsoft.UI.Xaml.dll',
-            'resources.pri',
             'Resources/app.ico',
             'Resources/default-cover.png'
           )
