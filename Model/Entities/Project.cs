@@ -7,6 +7,7 @@ namespace TaleGraph.Model.Entities
     {
         public int Id { get; set; }
         public string Name { get; set; } = "";
+        public byte[]? CoverImage { get; set; }
         public string Synopsis { get; set; } = "";
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
         public DateTime ModifiedUtc { get; set; } = DateTime.UtcNow;

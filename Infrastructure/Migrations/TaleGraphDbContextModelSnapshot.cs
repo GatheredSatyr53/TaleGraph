@@ -116,6 +116,9 @@ namespace TaleGraph.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<byte[]>("CoverImage")
+                        .HasColumnType("BLOB");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 

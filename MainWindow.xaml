@@ -50,6 +50,9 @@
                                     SelectsOnInvoked="False" IsEnabled="False" />
             </NavigationView.FooterMenuItems>
             <Grid Padding="24,16,24,16" RowSpacing="16">
+                <Grid.Background>
+                    <ImageBrush x:Name="RecentCover" Stretch="UniformToFill" Opacity="0.28" />
+                </Grid.Background>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -58,12 +61,18 @@
                 <Grid Grid.Row="1">
                     <ScrollViewer x:Name="ProjectsPage">
                         <StackPanel Spacing="8">
+                            <StackPanel x:Name="CoverActions" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                                <Button Content="Выбрать обложку проекта…" Click="ChooseProjectCover" />
+                                <Button x:Name="RemoveCoverButton" Content="Убрать обложку" Click="RemoveProjectCover" />
+                            </StackPanel>
                             <TextBlock x:Name="RecentHeading" Text="Недавние" Visibility="Collapsed" Style="{StaticResource SubtitleTextBlockStyle}" />
                             <ListView x:Name="RecentList" ItemContainerStyle="{ThemeResource RecentListItemStyle}"
                                       SelectionMode="None" IsItemClickEnabled="True" ItemClick="OpenRecentProject">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
-                                        <toolkit:DockPanel LastChildFill="True" HorizontalAlignment="Stretch">
+                                        <toolkit:DockPanel LastChildFill="True" HorizontalAlignment="Stretch" Background="Transparent"
+                                                           PointerEntered="ShowRecentCover" PointerExited="HideRecentCover"
+                                                           Unloaded="RecentRowUnloaded">
                                             <Button toolkit:DockPanel.Dock="Right"
                                                     Style="{StaticResource SubtleButtonStyle}"
                                                     Width="32" Height="32" Padding="0"

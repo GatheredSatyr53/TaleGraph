@@ -122,6 +122,9 @@ public sealed partial class MainWindow : Window
 
     private void ShowSection(FrameworkElement section, NavigationViewItem navigationItem)
     {
+        if (!ReferenceEquals(section, ProjectsPage))
+            ClearRecentCover();
+
         Heading.Text = ReferenceEquals(section, ProjectsPage)
             ? MainViewModel.GetGreeting(DateTime.Now)
             : (string)navigationItem.Content;

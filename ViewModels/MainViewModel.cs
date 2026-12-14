@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly List<int> openCharacterIds = [];
     public IReadOnlyList<int> OpenCharacterIds => openCharacterIds;
+    public bool HasProjectCover { get; private set; }
     public bool HasPendingSaves => pendingSaves.Count > 0;
     public IReadOnlyList<string> RecentProjects => recents.Load();
     public event Action? RefreshRequested;
@@ -129,6 +130,7 @@ public sealed partial class MainViewModel : ObservableObject
         recents.Touch(path);
         ProjectPath = path;
         projectId = project.Id;
+        HasProjectCover = project.CoverImage is not null;
         sceneParent = null;
         SelectedCharacterId = null;
         openCharacterIds.Clear();
@@ -137,6 +139,23 @@ public sealed partial class MainViewModel : ObservableObject
         undo.Clear();
         redo.Clear();
         Title = $"{project.Name} — TaleGraph";
+        Refresh();
+    }
+
+    public void SetProjectCover(string path, byte[]? image)
+    {
+        if (!string.Equals(path, ProjectPath, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Открытый проект изменился. Выберите обложку ещё раз.");
+        if (image is { Length: > ProjectCoverStorage.MaxBytes or 0 })
+            throw new InvalidDataException("Выберите непустое изображение размером до 8 МБ.");
+
+        using var db = OpenDatabase();
+        var updated = db.Projects.Where(project => project.Id == projectId)
+            .ExecuteUpdate(update => update.SetProperty(project => project.CoverImage, image));
+        if (updated != 1)
+            throw new InvalidOperationException("Проект больше не существует.");
+
+        HasProjectCover = image is not null;
         Refresh();
     }
 

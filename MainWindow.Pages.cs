@@ -14,6 +14,9 @@ public sealed partial class MainWindow
 
     private void LoadProjects()
     {
+        ClearRecentCover();
+        CoverActions.Visibility = viewModel.ProjectPath is null ? Visibility.Collapsed : Visibility.Visible;
+        RemoveCoverButton.IsEnabled = viewModel.HasProjectCover;
         var recent = viewModel.RecentProjects.Select(path => new RecentProjectItem(
             path, Path.GetFileNameWithoutExtension(path), viewModel.OpenRecentCommand, viewModel.RemoveRecentCommand))
             .ToList();
