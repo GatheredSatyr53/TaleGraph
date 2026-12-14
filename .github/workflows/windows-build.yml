@@ -39,12 +39,15 @@ jobs:
             -p:Platform=${{ matrix.platform }} --output artifacts/publish
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          Get-ChildItem bin,artifacts/publish -Recurse -File -Include '*.pri','*.xbf' |
-            Select-Object -ExpandProperty FullName
-          $buildOutput = Join-Path 'bin/${{ matrix.platform }}/Release/net10.0-windows10.0.19041.0' '${{ matrix.rid }}'
-          $index = Join-Path $buildOutput 'resources.pri'
-          if (!(Test-Path 'artifacts/publish/resources.pri') -and (Test-Path $index)) {
-            Copy-Item -LiteralPath $index -Destination 'artifacts/publish/resources.pri'
+
+          # dotnet publish omits the app's PRI and compiled XAML for this WinUI project.
+          $buildOutput = (Resolve-Path 'bin/${{ matrix.platform }}/Release/net10.0-windows10.0.19041.0/${{ matrix.rid }}').Path
+          Copy-Item -LiteralPath (Join-Path $buildOutput 'TaleGraph.pri') -Destination 'artifacts/publish'
+          foreach ($file in Get-ChildItem -LiteralPath $buildOutput -Recurse -File -Filter '*.xbf') {
+            $relative = [IO.Path]::GetRelativePath($buildOutput, $file.FullName)
+            $target = Join-Path 'artifacts/publish' $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+            Copy-Item -LiteralPath $file.FullName -Destination $target
           }
 
       - name: Verify published files
@@ -54,6 +57,11 @@ jobs:
             'TaleGraph.exe',
             'coreclr.dll',
             'Microsoft.UI.Xaml.dll',
+            'TaleGraph.pri',
+            'App.xbf',
+            'MainWindow.xbf',
+            'Resources/Resources.xbf',
+            'Views/NewProjectDialog.xbf',
             'Resources/app.ico',
             'Resources/default-cover.png'
           )
