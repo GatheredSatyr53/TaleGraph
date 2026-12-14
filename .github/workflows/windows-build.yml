@@ -1,0 +1,62 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish Windows ${{ matrix.platform }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            rid: win-x64
+          - platform: ARM64
+            rid: win-arm64
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish self-contained application
+        shell: pwsh
+        run: |
+          dotnet publish TaleGraph.csproj --configuration Release `
+            --runtime ${{ matrix.rid }} --self-contained true `
+            -p:Platform=${{ matrix.platform }} --output artifacts/publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify published files
+        shell: pwsh
+        run: |
+          $requiredFiles = @(
+            'TaleGraph.exe',
+            'coreclr.dll',
+            'Microsoft.UI.Xaml.dll',
+            'Resources/app.ico',
+            'Resources/default-cover.png'
+          )
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path -LiteralPath (Join-Path 'artifacts/publish' $file) -PathType Leaf)) {
+              throw "Missing published file: $file"
+            }
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TaleGraph-${{ matrix.rid }}
+          path: artifacts/publish/
+          if-no-files-found: error
