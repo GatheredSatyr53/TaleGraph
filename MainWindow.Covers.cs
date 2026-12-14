@@ -11,6 +11,8 @@ public sealed partial class MainWindow
 {
     private FrameworkElement? hoveredRecentRow;
     private int coverRequest;
+    private FrameworkElement? activeCoverLayer;
+    private bool useFirstCoverLayer = true;
 
     private async void ChooseProjectCover(object sender, RoutedEventArgs args)
     {
@@ -58,48 +60,74 @@ public sealed partial class MainWindow
         if (sender is not FrameworkElement { DataContext: RecentProjectItem item } row)
             return;
 
-        ClearRecentCover();
         hoveredRecentRow = row;
-        var request = coverRequest;
+        var request = ++coverRequest;
+        BitmapImage? image = null;
         try
         {
             var bytes = await Task.Run(() => ProjectCoverStorage.Read(item.Path));
-            if (bytes is null || !IsHovered(request, row, item))
-                return;
-
-            var image = await DecodeCover(bytes);
-            if (IsHovered(request, row, item))
-            {
-                RecentCover.ImageSource = image;
-                DefaultCover.Visibility = Visibility.Collapsed;
-            }
+            if (bytes is not null && IsHovered(request, row, item))
+                image = await DecodeCover(bytes);
         }
         catch (Exception)
         {
-            // An unreadable cover should leave the normal page background visible.
+            // Unreadable covers use the default ornament.
         }
+
+        if (IsHovered(request, row, item))
+            TransitionRecentCover(image);
     }
 
     private bool IsHovered(int request, FrameworkElement row, RecentProjectItem item) =>
         request == coverRequest && ReferenceEquals(hoveredRecentRow, row) && ReferenceEquals(row.DataContext, item) &&
         ProjectsPage.Visibility == Visibility.Visible;
 
-    private void HideRecentCover(object sender, PointerRoutedEventArgs args) => ClearRecentCoverFor(sender);
+    private async void HideRecentCover(object sender, PointerRoutedEventArgs args) =>
+        await ScheduleDefaultCover(sender);
 
-    private void RecentRowUnloaded(object sender, RoutedEventArgs args) => ClearRecentCoverFor(sender);
+    private async void RecentRowUnloaded(object sender, RoutedEventArgs args) =>
+        await ScheduleDefaultCover(sender);
 
-    private void ClearRecentCoverFor(object sender)
+    private async Task ScheduleDefaultCover(object sender)
     {
-        if (ReferenceEquals(sender, hoveredRecentRow))
-            ClearRecentCover();
+        if (!ReferenceEquals(sender, hoveredRecentRow))
+            return;
+
+        hoveredRecentRow = null;
+        var request = ++coverRequest;
+        // Give an adjacent row time to claim the hover before showing the ornament.
+        await Task.Delay(150);
+        if (request == coverRequest && ProjectsPage.Visibility == Visibility.Visible)
+            TransitionRecentCover(null);
+    }
+
+    private void TransitionRecentCover(BitmapImage? image)
+    {
+        if (activeCoverLayer is not null)
+            activeCoverLayer.Opacity = 0;
+
+        if (image is null)
+        {
+            activeCoverLayer = null;
+            DefaultCover.Opacity = 0.13;
+            return;
+        }
+
+        DefaultCover.Opacity = 0;
+        var (layer, brush) = useFirstCoverLayer
+            ? (FirstCoverLayer, FirstCoverBrush)
+            : (SecondCoverLayer, SecondCoverBrush);
+        brush.ImageSource = image;
+        layer.Opacity = 0.28;
+        activeCoverLayer = layer;
+        useFirstCoverLayer = !useFirstCoverLayer;
     }
 
     private void ClearRecentCover()
     {
         coverRequest++;
         hoveredRecentRow = null;
-        RecentCover.ImageSource = null;
-        DefaultCover.Visibility = ProjectsPage.Visibility;
+        TransitionRecentCover(null);
     }
 
     private static async Task<BitmapImage> DecodeCover(byte[] bytes)

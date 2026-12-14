@@ -50,17 +50,36 @@
                                     SelectsOnInvoked="False" IsEnabled="False" />
             </NavigationView.FooterMenuItems>
             <Grid Padding="24,16,24,16" RowSpacing="16">
-                <Grid.Background>
-                    <ImageBrush x:Name="RecentCover" Stretch="UniformToFill" Opacity="0.28" />
-                </Grid.Background>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <Border x:Name="FirstCoverLayer" Grid.RowSpan="2" Margin="-24,-16"
+                        Opacity="0" IsHitTestVisible="False">
+                    <Border.Background>
+                        <ImageBrush x:Name="FirstCoverBrush" Stretch="UniformToFill" />
+                    </Border.Background>
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.22" />
+                    </Border.OpacityTransition>
+                </Border>
+                <Border x:Name="SecondCoverLayer" Grid.RowSpan="2" Margin="-24,-16"
+                        Opacity="0" IsHitTestVisible="False">
+                    <Border.Background>
+                        <ImageBrush x:Name="SecondCoverBrush" Stretch="UniformToFill" />
+                    </Border.Background>
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.22" />
+                    </Border.OpacityTransition>
+                </Border>
                 <Image x:Name="DefaultCover" Grid.RowSpan="2" Source="ms-appx:///Resources/default-cover.png"
                        Stretch="Uniform" MaxWidth="580" MaxHeight="580" Opacity="0.13"
                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                       AutomationProperties.AccessibilityView="Raw" />
+                       AutomationProperties.AccessibilityView="Raw">
+                    <Image.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.22" />
+                    </Image.OpacityTransition>
+                </Image>
                 <TextBlock x:Name="Heading" Style="{StaticResource TitleTextBlockStyle}" />
                 <Grid Grid.Row="1">
                     <ScrollViewer x:Name="ProjectsPage">
